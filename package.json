@@ -1,0 +1,9 @@
+{
+  "name": "jungrinderstall-erinnerungen",
+  "private": true,
+  "type": "module",
+  "description": "Täglicher Erinnerungsdienst für den Jungrinderstall (GitHub Actions)",
+  "dependencies": {
+    "firebase-admin": "^14.6.0"
+  }
+}
