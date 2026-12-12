@@ -48,6 +48,7 @@ ol.g{padding-left:20px;margin:6px 0}ol.g li{margin:6px 0}
 pre{white-space:pre-wrap;background:var(--bg);border:1px solid var(--bd);border-radius:6px;padding:6px;font-size:12px;margin:6px 0}
 details summary{cursor:pointer}
 .ev{display:flex;gap:8px;align-items:baseline}.ev .dt{min-width:64px;font-weight:700}.ev .ov{color:var(--neg);font-weight:700}
+.tg{font-weight:700;flex:1;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.bd{font-size:11px;padding:1px 6px;border-radius:99px;border:1px solid var(--bd);margin-left:4px;white-space:nowrap}.li{display:flex;gap:8px;align-items:center;padding:4px 0;border-top:1px solid var(--bd)}.li:first-of-type{border-top:0}.li .x{margin-left:auto;padding:2px 10px}.over{border-color:var(--neg)!important}.qr{margin:-4px 0 10px}.qr .row{cursor:pointer}
 .fr label{display:flex;align-items:center;gap:8px;margin:8px 0}.fr label span{flex:1}.fr input{width:84px}
 </style>
 </head>
@@ -60,7 +61,7 @@ var Q=null,N='',md='',K='jungrinderstall',CK='jr_cfg',S={a:[],bull:'',bd:''},ope
 var LOC=null,DB=null,FB=null,rdy=false,busy=false,pend=false,known={},km='',mode='lade',sy=false,stat='',subs=[],ov=null,bk='',LINK='';
 var CL=typeof claude!=='undefined';
 var FBV='https://www.gstatic.com/firebasejs/13.5.0/';
-var APP=null,metaReady=false;
+var APP=null,metaReady=false,det=null,q='';
 /* Fest eingebaute Firebase-Verbindung (Projekt jungrinderstall) */
 var CFG={apiKey:"AIzaSyDO33RDe_pvLImQqjwEd3G_udiWP3YBbzU",authDomain:"jungrinderstall.firebaseapp.com",projectId:"jungrinderstall",storageBucket:"jungrinderstall.firebasestorage.app",messagingSenderId:"97004943703",appId:"1:97004943703:web:4f23ff7084ba165c946612"};
 var RULES="rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /{document=**} {\n      allow read, write: if request.auth != null;\n    }\n  }\n}";
@@ -81,7 +82,7 @@ function cp(t){if(navigator.clipboard&&navigator.clipboard.writeText)navigator.c
 function save(){if(DB){if(rdy)sync();return}try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}}
 function er(e){note('Speichern nicht möglich'+(e&&e.code==='permission-denied'?' (keine Berechtigung – Firestore-Regeln prüfen)':''))}
 function sync(){var cur={};S.a.forEach(function(a){var j=JSON.stringify(a);cur[a.id]=1;if(known[a.id]!==j){known[a.id]=j;DB.doc('animals/'+a.id).set(JSON.parse(j)).catch(er)}});Object.keys(known).forEach(function(id){if(!cur[id]){delete known[id];DB.doc('animals/'+id).delete().catch(er)}});var m=metaStr();if(m!==km){km=m;DB.doc('meta/stall').set(JSON.parse(m)).catch(er)}}
-function metaStr(){return JSON.stringify({bull:S.bull||'',bn:S.bn||'',bd:S.bd||'',m:S.m||16,fr:S.fr||null,vapid:S.vapid||''})}
+function metaStr(){return JSON.stringify({bull:S.bull||'',bn:S.bn||'',bd:S.bd||'',m:S.m||16,fr:S.fr||null,vapid:S.vapid||'',cap:S.cap||{}})}
 function ed(){var e=document.activeElement;return e&&/INPUT|SELECT|TEXTAREA/.test(e.tagName)}
 function rr(){if(busy||ed()){pend=true;return}pend=false;render()}
 document.addEventListener('focusout',function(){setTimeout(function(){if(pend&&!busy&&!ed())rr()},200)});
@@ -105,7 +106,7 @@ async function init(){
 function listen(){mode='lade';stat='';rr();
  subs.push(DB.collection('animals').onSnapshot(function(s){var l=[];known={};s.docs.forEach(function(d){var x=JSON.parse(JSON.stringify(d.data()));l.push(x);known[d.id]=JSON.stringify(x)});l.sort(function(a,b){return a.id-b.id});S.a=l;sy=s.off||s.pend;stat='';rdy=true;mode='gemeinsam';rr()},
   function(e){mode='gemeinsam';stat=e&&e.code==='permission-denied'?'Keine Berechtigung – Firestore-Regeln prüfen':'Sync-Fehler ('+(e&&e.code||'unbekannt')+')';rr()}));
- subs.push(DB.doc('meta/stall').onSnapshot(function(d){if(d.exists){var x=d.data();S.bull=x.bull||'';S.bn=x.bn||'';S.bd=x.bd||'';S.m=x.m||16;S.fr=x.fr||null;S.vapid=x.vapid||''}metaReady=true;km=metaStr();rr()},function(){metaReady=true;rr()}))}
+ subs.push(DB.doc('meta/stall').onSnapshot(function(d){if(d.exists){var x=d.data();S.bull=x.bull||'';S.bn=x.bn||'';S.bd=x.bd||'';S.m=x.m||16;S.fr=x.fr||null;S.vapid=x.vapid||'';S.cap=x.cap||{}}metaReady=true;km=metaStr();rr()},function(){metaReady=true;rr()}))}
 function stop(){subs.forEach(function(f){try{f()}catch(e){}});subs=[];rdy=false;metaReady=false;known={};km='';S={a:[],bull:'',bd:''};open=null;ov=null}
 function login(){var e=document.getElementById('em').value.trim(),p=document.getElementById('pw').value;if(!e||!p){note('Bitte E-Mail und Passwort eingeben.');return}
  FB.U.signInWithEmailAndPassword(FB.auth,e,p).catch(function(x){var c=x&&x.code||'';note(/invalid-credential|wrong-password|user-not-found|invalid-email|invalid-login/.test(c)?'E-Mail oder Passwort falsch.':/network/.test(c)?'Keine Internetverbindung.':/too-many/.test(c)?'Zu viele Versuche – bitte kurz warten.':/operation-not-allowed/.test(c)?'E-Mail/Passwort-Anmeldung ist in Firebase nicht aktiviert.':'Anmeldung fehlgeschlagen ('+c+')')})}
@@ -130,29 +131,37 @@ function td(){var d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1))
 function days(d){return Math.floor((new Date(td())-new Date(d))/864e5)}
 function fd(d){var p=d.split('-');return p[2]+'.'+p[1]+'.'+p[0].slice(2)}
 function wk(a){return a.tu==='+'&&a.w!=null?a.w+Math.floor(days(a.wd)/7):null}
-function inBox(n){return S.a.filter(function(a){return a.box===n})}
+function A(){return S.a.filter(function(a){return !a.arch})}
+function AR(){return S.a.filter(function(a){return a.arch}).sort(function(x,y){return x.arch.d<y.arch.d?1:-1})}
+function inBox(n){return A().filter(function(a){return a.box===n})}
 function nm(n){return n===8?'Besamungsreif':n===7?'Umstallung':'Box '+n}
 function M(){return S.m||16}
 function mo(a){return a.gb?days(a.gb)/30.44:null}
-function ready(){return S.a.filter(function(a){var m=mo(a);return m!=null&&m>=M()&&a.box!==5&&a.tu!=='+'}).sort(function(x,y){return mo(y)-mo(x)})}
-function soon(){return S.a.filter(function(a){var m=mo(a);return m!=null&&m<M()&&m>=M()-1&&a.box!==5})}
-function lst(n){return n===7?S.a.filter(function(a){return a.tu==='+'}):n===8?ready():inBox(n)}
+function ready(){return A().filter(function(a){var m=mo(a);return m!=null&&m>=M()&&a.box!==5&&a.tu!=='+'}).sort(function(x,y){return mo(y)-mo(x)})}
+function soon(){return A().filter(function(a){var m=mo(a);return m!=null&&m<M()&&m>=M()-1&&a.box!==5})}
+function lst(n){return n===7?A().filter(function(a){return a.tu==='+'}):n===8?ready():inBox(n)}
 function RS(){return '<div class="row"><span class="sub">Besamungsreif ab</span> <input class="w" type="number" step="0.5" min="8" max="30" value="'+M()+'" onchange="S.m=+this.value||16;save();render()"> <span class="sub">Monaten</span><div class="sub">Hier erscheinen Rinder mit bekanntem Geburtsdatum, die so alt (oder älter) sind und noch nicht in Box 5 stehen.</div></div>'}
 function addForm(d){var o='';for(var i=1;i<=6;i++)o+='<option value="'+i+'"'+(i===d?' selected':'')+'>Box '+i+'</option>';return '<div class="row"><b>Rind hinzufügen</b><div class="sub" style="margin-top:4px">Tipp: Ins Ohrmarken-Feld tippen und am iPhone „Text scannen“ wählen – dann liest die Kamera die Nummer ein. Bitte danach kurz prüfen.</div>'+'<div class="ctl"><input id="nt" placeholder="Ohrmarke, z.B. DE 09 602 93 368" style="flex:1;min-width:140px"></div><div class="ctl"><span class="sub">Geburtsdatum:</span><input id="ng" type="date"></div><div class="ctl"><span class="sub">In Box:</span><select id="nb">'+o+'</select><span class="sub">seit:</span><input id="nd" type="date" value="'+td()+'"></div><div class="ctl"><button class="b p" onclick="add()">+ Hinzufügen</button></div><div class="sub">Mehrere Ohrmarken mit Komma trennen.</div></div>'}
 function iso(d){return d.toISOString().slice(0,10)}
 function insd(a){return a.ins||(a.w!=null?iso(new Date(new Date(a.wd)-a.w*7*864e5)):'')}
 function setIns(id,v){var a=find(id);a.ins=v;if(v){a.w=Math.floor(days(v)/7);a.wd=td()}save();render()}
-function setBel(id,v){find(id).ins=v;save();render()}
+function bels(a){return a.bel&&a.bel.length?a.bel:(a.ins?[{d:a.ins}]:[])}
+function lastBel(a){var b=bels(a);return b.length?b[b.length-1].d:''}
+function lastBr(a){return a.br&&a.br.length?a.br[a.br.length-1]:''}
+function setBel(id,v){var a=find(id),b=bels(a).slice();if(b.length)b[b.length-1]={d:v,s:b[b.length-1].s||''};else if(v)b=[{d:v}];a.bel=b.filter(function(x){return x.d});a.ins=v;save();render()}
 /* ---------- Termine (gleiche Regeln wie der Erinnerungsdienst) ---------- */
 function addD(d,n){var x=new Date(d+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+Math.round(n));return x.toISOString().slice(0,10)}
-var EVN={reif:'besamungsreif – nach Box 5',tu:'Trächtigkeitsuntersuchung',um:'umstallen vor dem Abkalben',kalb:'Abkalbetermin'};
-function events(){var f=S.fr,r=[];if(!f)return r;S.a.forEach(function(a){
+var EVN={reif:'besamungsreif – nach Box 5',tu:'Trächtigkeitsuntersuchung',um:'umstallen vor dem Abkalben',kalb:'Abkalbetermin',brunst:'Brunst erwartet',rk:'auf Umrindern achten',wz:'Wartezeit endet'};
+function events(){var f=S.fr,r=[],t=td();if(!f)return r;A().forEach(function(a){
   if(a.gb&&a.box!==5&&a.tu!=='+')r.push({a:a,k:'reif',d:addD(a.gb,M()*30.44)});
   if(a.box===5&&a.tu==null&&(a.ins||a.since))r.push({a:a,k:'tu',d:addD(a.ins||a.since,f.tu)});
-  if(a.tu==='+'){var i=insd(a);if(i){var kd=addD(i,f.tz);r.push({a:a,k:'um',d:addD(kd,-f.um*7),kd:kd});r.push({a:a,k:'kalb',d:kd})}}});
- r.forEach(function(e){e.n=addD(e.d,-f.vl)});return r.sort(function(x,y){return x.d<y.d?-1:x.d>y.d?1:0})}
+  if(a.tu==='+'){var i=insd(a);if(i){var kd=addD(i,f.tz);r.push({a:a,k:'um',d:addD(kd,-f.um*7),kd:kd});r.push({a:a,k:'kalb',d:kd})}}
+  if(a.tu!=='+'&&f.zy){var b=lastBr(a),l=lastBel(a),fromBel=!!l&&(!b||l>=b),base=fromBel?l:b;
+   if(base){var nx=addD(base,f.zy),c=0;while(nx<addD(t,-1)&&c<3){nx=addD(nx,f.zy);c++}if(nx>=addD(t,-1))r.push({a:a,k:fromBel&&c===0?'rk':'brunst',d:nx,n:addD(nx,-Math.min(f.vl,1))})}}
+  (a.no||[]).forEach(function(o){if(o.wz&&o.wz>=t)r.push({a:a,k:'wz',d:o.wz,n:o.wz,tx:o.t})})});
+ r.forEach(function(e){if(!e.n)e.n=addD(e.d,-f.vl)});return r.sort(function(x,y){return x.d<y.d?-1:x.d>y.d?1:0})}
 function dueEv(){var t=td();return events().filter(function(e){return e.n<=t})}
-function evRow(e){var t=td(),o=e.d<t;return '<div class="row ev"><span class="dt">'+fd(e.d)+'</span><span style="flex:1"><b>'+esc(e.a.tag)+'</b> · '+EVN[e.k]+(e.k==='um'?' (Kalbung '+fd(e.kd)+')':'')+'<br><span class="sub">Box '+e.a.box+(o?' · <span class="ov">überfällig seit '+days(e.d)+' Tg</span>':e.d===t?' · <span class="ov">heute</span>':' · in '+(-days(e.d))+' Tg')+'</span></span></div>'}
+function evRow(e){var t=td(),o=e.d<t;return '<div class="row ev" style="cursor:pointer" onclick="openDet('+e.a.id+')"><span class="dt">'+fd(e.d)+'</span><span style="flex:1"><b>'+esc(e.a.tag)+'</b> · '+EVN[e.k]+(e.k==='um'?' (Kalbung '+fd(e.kd)+')':'')+(e.k==='wz'?' ('+esc(String(e.tx||'').slice(0,40))+')':'')+'<br><span class="sub">Box '+e.a.box+(o?' · <span class="ov">überfällig seit '+days(e.d)+' Tg</span>':e.d===t?' · <span class="ov">heute</span>':' · in '+(-days(e.d))+' Tg')+'</span></span></div>'}
 function termHtml(){var t=td(),ev=events(),lim=addD(t,60),due=ev.filter(function(e){return e.n<=t}),nx=ev.filter(function(e){return e.n>t&&e.d<=lim});
  var h='<div class="sheet" onclick="if(event.target===this)closeBox()"><div class="pane"><div class="head"><h2 style="margin:0">Termine</h2><button class="b" onclick="closeBox()">Schließen</button></div>';
  if(!S.fr)return h+'<p class="sub">Zuerst die Fristen festlegen.</p><button class="b p" onclick="open=null;ov=\'fr\';render()">Fristen festlegen</button></div></div>';
@@ -161,15 +170,16 @@ function termHtml(){var t=td(),ev=events(),lim=addD(t,60),due=ev.filter(function
  return h+'<p class="sub">„Fällig“ heißt: Termin liegt höchstens '+S.fr.vl+' Tage voraus oder ist überschritten. Ein Termin verschwindet, wenn das Rind weiterzieht, TU eingetragen oder umgestallt ist. <button class="b" onclick="open=null;ov=\'fr\';render()">Fristen ändern</button></p></div></div>'}
 function frHtml(first){var f=S.fr||{},v=function(x){return x==null?'':x};
  return '<div class="sheet"'+(first?'':' onclick="if(event.target===this){ov=null;render()}"')+'><div class="pane fr"><div class="head"><h2 style="margin:0">'+(first?'Fristen festlegen':'Fristen')+'</h2>'+(first?'':'<button class="b" onclick="ov=null;render()">Schließen</button>')+'</div>'+
- (first?'<p class="sub">Einmalig für den ganzen Stall – gilt für alle Geräte und für die Erinnerungen. Später änderbar unter ⚙ Einstellungen.</p>':'')+
+ (first&&S.fr?'<p class="sub"><b>Neu:</b> Bitte noch den Brunstzyklus eintragen.</p>':'')+(first?'<p class="sub">Einmalig für den ganzen Stall – gilt für alle Geräte und für die Erinnerungen. Später änderbar unter ⚙ Einstellungen.</p>':'')+
  '<div class="row"><label><span>Besamungsreif ab</span><input id="f_m" type="number" step="0.5" min="6" max="36" value="'+(S.fr?M():'')+'"> Monaten</label>'+
  '<label><span>Trächtigkeitsuntersuchung nach Belegung (bzw. Einstallen in Box 5)</span><input id="f_tu" type="number" min="1" max="200" value="'+v(f.tu)+'"> Tagen</label>'+
  '<label><span>Tragzeit</span><input id="f_tz" type="number" min="250" max="310" value="'+v(f.tz)+'"> Tage</label>'+
  '<label><span>Umstallen vor dem Abkalbetermin</span><input id="f_um" type="number" min="0" max="20" value="'+v(f.um)+'"> Wochen</label>'+
+ '<label><span>Brunstzyklus (nächste Brunst bzw. Umrinder-Kontrolle nach)</span><input id="f_zy" type="number" min="15" max="30" value="'+v(f.zy)+'"> Tagen</label>'+
  '<label><span>Erinnern</span><input id="f_vl" type="number" min="0" max="30" value="'+v(f.vl)+'"> Tage vorher</label></div>'+
  '<div class="bar"><button class="b p" onclick="saveFr()">Speichern</button></div></div></div>'}
-function saveFr(){var g=function(i){var x=document.getElementById(i).value;return x===''?NaN:+x},m=g('f_m'),f={tu:g('f_tu'),tz:g('f_tz'),um:g('f_um'),vl:g('f_vl')};
- if([m,f.tu,f.tz,f.um,f.vl].some(function(x){return isNaN(x)||x<0})){note('Bitte alle Felder ausfüllen.');return}
+function saveFr(){var g=function(i){var x=document.getElementById(i).value;return x===''?NaN:+x},m=g('f_m'),f={tu:g('f_tu'),tz:g('f_tz'),um:g('f_um'),vl:g('f_vl'),zy:g('f_zy')};
+ if([m,f.tu,f.tz,f.um,f.vl,f.zy].some(function(x){return isNaN(x)||x<0})){note('Bitte alle Felder ausfüllen.');return}
  if(!m||!f.tz){note('Besamungsreif und Tragzeit müssen größer als 0 sein.');return}
  document.activeElement&&document.activeElement.blur&&document.activeElement.blur();S.m=m;S.fr=f;ov=null;save();render();note('Fristen gespeichert ✔')}
 function render(){
@@ -177,35 +187,36 @@ function render(){
  if(mode==='setup'){app.innerHTML=setupHtml();return}
  if(mode==='login'){app.innerHTML=loginHtml();return}
  var st=mode==='gemeinsam'?(stat?'⚠ '+esc(stat):sy?'🟠 Noch nicht übertragen – wird gesendet, sobald Netz da ist':'🟢 Synchron – beide Geräte sehen denselben Stall'):mode==='lade'?'⏳ Verbinde …':'⚠ Nur auf diesem Gerät gespeichert';
- var c=function(a,b){var t=0;for(var i=a;i<=b;i++)t+=inBox(i).length;return t},h='<div class="sub" style="margin-bottom:6px">'+st+'</div>'+(mode==='gemeinsam'&&LOC&&LOC.a&&LOC.a.length?'<button class="b" style="width:100%;margin-bottom:8px" onclick="importLocal()">📥 '+LOC.a.length+' Rinder von diesem Gerät übernehmen</button>':'')+'<button class="b p" style="width:100%;margin-bottom:10px" onclick="openBox(0)">+ Rind hinzufügen</button><div class="stats"><div><b>'+c(1,3)+'</b>Box 1–3</div><div><b>'+c(4,6)+'</b>Box 4–6</div><div><b>'+c(1,6)+'</b>Gesamt</div></div><div class="barn"><div class="grid">';
+ var c=function(a,b){var t=0;for(var i=a;i<=b;i++)t+=inBox(i).length;return t},h='<div class="sub" style="margin-bottom:6px">'+st+'</div>'+(mode==='gemeinsam'&&LOC&&LOC.a&&LOC.a.length?'<button class="b" style="width:100%;margin-bottom:8px" onclick="importLocal()">📥 '+LOC.a.length+' Rinder von diesem Gerät übernehmen</button>':'')+'<input id="q" type="search" placeholder="🔍 Ohrmarke suchen (z.B. letzte Ziffern)" value="'+esc(q)+'" oninput="q=this.value;srch()" style="width:100%;margin-bottom:8px"><div id="qr" class="qr">'+qres()+'</div><button class="b p" style="width:100%;margin-bottom:10px" onclick="openBox(0)">+ Rind hinzufügen</button><div class="stats"><div><b>'+c(1,3)+'</b>Box 1–3</div><div><b>'+c(4,6)+'</b>Box 4–6</div><div><b>'+c(1,6)+'</b>Gesamt</div></div><div class="barn"><div class="grid">';
  for(var n=1;n<=6;n++){var l=inBox(n),p=l.filter(function(a){return a.tu==='+'}).length;
-  h+='<button class="box" onclick="openBox('+n+')"><div><b>Box '+n+'</b>'+(n===5?' <span class="bull">🐂 '+(S.bn?esc(S.bn):'Stier')+'</span>':'')+'</div><div class="big">'+l.length+'</div><div class="sub">'+(p?p+' × TU+':'&nbsp;')+'</div></button>';
+  var cp=(S.cap||{})[n];h+='<button class="box'+(cp&&l.length>cp?' over':'')+'" onclick="openBox('+n+')"><div><b>Box '+n+'</b>'+(n===5?' <span class="bull">🐂 '+(S.bn?esc(S.bn):'Stier')+'</span>':'')+'</div><div class="big">'+l.length+(cp?'<span class="sub" style="font-size:14px;font-weight:400">/'+cp+'</span>':'')+'</div><div class="sub">'+(p?p+' × TU+':'&nbsp;')+'</div></button>';
   if(n===3)h+='<div class="alley">FUTTERGANG</div>';}
  h+='</div></div><div class="arrow">Rinder lassen sich in jede beliebige Box verschieben · TU+ Kalbinen erscheinen zusätzlich unter Umstallung</div>';
- var u=S.a.filter(function(a){return a.tu==='+'});
+ var u=A().filter(function(a){return a.tu==='+'});
  h+='<button class="out" onclick="openBox(7)"><div><b>🚜 Umstallung</b><div class="sub">TU+ Kalbinen · antippen zum Bestätigen</div></div><div class="big">'+u.length+'</div></button>';
  var dv=dueEv();h+='<button class="out" style="'+(dv.length?'border-style:solid;border-color:var(--neg)':'')+'" onclick="openBox(9)"><div><b>📅 Termine & Erinnerungen</b><div class="sub">'+(S.fr?(dv.length?'fällig: '+dv.slice(0,2).map(function(e){return esc(e.a.tag)+' '+EVN[e.k].split(' ')[0]}).join(', ')+(dv.length>2?' …':''):'aktuell nichts fällig'):'Fristen noch nicht festgelegt')+'</div></div><div class="big">'+dv.length+'</div></button>';
  var rd=ready(),ss=soon();h+='<button class="out" style="'+(rd.length?'border-style:solid;border-color:var(--neg)':'')+'" onclick="openBox(8)"><div><b>🔔 Besamungsreif ab '+M()+' Monaten</b><div class="sub">'+(rd.length?'jetzt reif – nach Box 5 umstallen':'aktuell keine')+(ss.length?' · '+ss.length+' in den nächsten 30 Tagen':'')+'</div></div><div class="big">'+rd.length+'</div></button>';
- h+='<div class="bar" style="margin-top:12px"><button class="b" onclick="ov=\'bk\';bk=\'\';render()">Daten sichern / einspielen</button>'+(FB?'<button class="b" onclick="ov=\'set\';render()">⚙ Einstellungen</button>':'')+'</div>';
- var first=!S.fr&&(mode==='lokal'||(mode==='gemeinsam'&&metaReady&&rdy));if(open!=null&&!first)h+=open===9?termHtml():sheet(open);if(first)h+=frHtml(true);else if(ov==='fr')h+=frHtml(false);if(ov==='bk')h+=bkHtml();if(ov==='set')h+=setHtml();h+=qHtml();
+ h+='<div class="bar" style="margin-top:12px"><button class="b" onclick="openBox(10)">🗄 Archiv & Statistik ('+AR().length+')</button><button class="b" onclick="exportCSV()">⬇︎ Export (Excel)</button><button class="b" onclick="ov=\'bk\';bk=\'\';render()">Daten sichern / einspielen</button>'+(FB?'<button class="b" onclick="ov=\'set\';render()">⚙ Einstellungen</button>':'')+'</div>';
+ var first=(!S.fr||S.fr.zy==null)&&(mode==='lokal'||(mode==='gemeinsam'&&metaReady&&rdy));if(open!=null&&!first)h+=open===9?termHtml():open===10?archHtml():sheet(open);if(det!=null&&!first)h+=detHtml();if(first)h+=frHtml(true);else if(ov==='fr')h+=frHtml(false);if(ov==='bk')h+=bkHtml();if(ov==='set')h+=setHtml();h+=qHtml();
  try{if(navigator.setAppBadge){dv.length?navigator.setAppBadge(dv.length):navigator.clearAppBadge()}}catch(e){}
  app.innerHTML=h;document.getElementById('pr').innerHTML='<h2>Umstallung – '+fd(td())+'</h2><p>'+u.length+' Kalbinen (TU+)</p><table><tr><th>Ohrmarke</th><th>Box</th><th>Wochen trächtig</th><th>Geboren</th><th>in Box seit</th><th>✔</th></tr>'+u.map(function(a){var w=wk(a);return '<tr><td>'+esc(a.tag)+'</td><td>'+a.box+'</td><td>'+(w==null?'':w)+'</td><td>'+(a.gb?fd(a.gb):'')+'</td><td>'+fd(a.since)+'</td><td>&nbsp;&nbsp;&nbsp;&nbsp;</td></tr>'}).join('')+'</table>';}
 function sheet(n){if(n===0)return '<div class="sheet" onclick="if(event.target===this)closeBox()"><div class="pane"><div class="head"><h2 style="margin:0">Rind hinzufügen</h2><button class="b" onclick="closeBox()">Schließen</button></div>'+addForm(1)+'</div></div>';
  var l=lst(n),nx=n<6?n+1:null,h='<div class="sheet" onclick="if(event.target===this)closeBox()"><div class="pane">';
  h+='<div class="head"><h2 style="margin:0">'+nm(n)+' ('+l.length+')</h2><button class="b" onclick="closeBox()">Schließen</button></div>';
  if(n===5)h+='<div class="row"><span class="bull">🐂 Stier:</span> <input placeholder="Name des Stiers" value="'+esc(S.bn||'')+'" onchange="S.bn=this.value;save();render()"> <input id="bull" placeholder="Ohrmarke Stier" value="'+esc(S.bull||'')+'" onchange="S.bull=this.value;save()"><div class="ctl"><span class="sub">Geboren am:</span><input type="date" value="'+(S.bd||'')+'" onchange="S.bd=this.value;save();render()">'+(S.bd?'<span class="pill">'+Math.floor(days(S.bd)/30.4)+' Monate alt</span>':'')+'</div></div>';
+ if(n>=1&&n<=6)h+='<div class="ctl"><span class="sub">Plätze in dieser Box:</span><input class="w" type="number" min="0" max="999" placeholder="–" value="'+((S.cap||{})[n]||'')+'" onchange="setCap('+n+',this.value)">'+((S.cap||{})[n]&&l.length>(S.cap||{})[n]?'<span class="pill" style="color:var(--neg);border-color:var(--neg)">'+(l.length-(S.cap||{})[n])+' zu viel</span>':'')+'</div>';
  if(n===8)h+=RS();if(n<7)h+=addForm(n);
  if(n!==7)h+='<div class="ctl"><span class="sub">Datum beim Verschieben:</span><input type="date" value="'+md+'" onchange="md=this.value"></div>';h+='<div class="bar">';
  if(n===8)h+='<button class="b p" onclick="moveSel(\'5\')">Auswahl → Box 5</button><button class="b" onclick="moveAll(5)">Alle → Box 5</button>';if(nx){var t='Box '+nx;
   h+='<button class="b p" onclick="moveSel(\''+nx+'\')">Auswahl → '+t+'</button><button class="b" onclick="moveAll('+nx+')">Alle → '+t+'</button>';}
- if(n===7)h+='<button class="b p" onclick="gone()">✔ Auswahl umgestallt (aus allen Listen löschen)</button><button class="b" onclick="selAll();gone()">✔ Alle umgestallt</button><button class="b" onclick="window.print()">🖨 Liste drucken</button>';
+ if(n===7)h+='<button class="b p" onclick="gone()">✔ Auswahl umgestallt (ins Archiv)</button><button class="b" onclick="selAll();gone()">✔ Alle umgestallt</button><button class="b" onclick="window.print()">🖨 Liste drucken</button>';
  h+='<button class="b" onclick="selAll()">Alle wählen</button></div>';
  h+=n===7?'':'<div class="ctl"><span class="sub">Auswahl verschieben nach:</span><select onchange="if(this.value)moveSel(this.value)"><option value="">Wählen…</option>';
  for(var i=1;i<=6&&n!==7;i++)if(i!==n)h+='<option value="'+i+'">'+nm(i)+'</option>';
  h+=n===7?'':'</select></div>';
  if(!l.length)h+='<p class="sub">Keine Rinder in dieser Box.</p>';
  l.forEach(function(a){var w=wk(a);
-  h+='<div class="row"><div class="rt"><input type="checkbox" '+(sel[a.id]?'checked':'')+' onchange="sel['+a.id+']=this.checked"><span class="tag">'+esc(a.tag)+'</span><span class="pill">seit '+fd(a.since)+' · '+days(a.since)+' Tg</span></div><div class="ctl"><span class="sub">Geboren:</span><input type="date" value="'+(a.gb||'')+'" onchange="setGb('+a.id+',this.value)">'+(a.gb?'<span class="pill">'+Math.floor(days(a.gb)/30.4)+' Mon.</span>':'')+'</div>';
+  h+='<div class="row"><div class="rt"><input type="checkbox" '+(sel[a.id]?'checked':'')+' onchange="sel['+a.id+']=this.checked"><span class="tg" onclick="openDet('+a.id+')">'+esc(a.tag)+badges(a)+'</span><span class="pill">seit '+fd(a.since)+' · '+days(a.since)+' Tg</span></div><div class="ctl"><span class="sub">Geboren:</span><input type="date" value="'+(a.gb||'')+'" onchange="setGb('+a.id+',this.value)">'+(a.gb?'<span class="pill">'+Math.floor(days(a.gb)/30.4)+' Mon.</span>':'')+'</div>';
   h+='<div class="ctl">'+(n===5?'<button class="b pos '+(a.tu==='+'?'on':'')+'" onclick="tu('+a.id+',\'+\')">TU+</button><button class="b neg '+(a.tu==='-'?'on':'')+'" onclick="tu('+a.id+',\'-\')">TU−</button><button class="b '+(a.tu==null?'on':'')+'" onclick="tu('+a.id+',null)">leer</button>':'');
   if(n===5&&a.tu!=='+')h+='<div class="sub" style="width:100%">belegt/besamt am: <input type="date" value="'+(a.ins||'')+'" onchange="setBel('+a.id+',this.value)"> (leer = ab Einstallen in Box 5)</div>';
   if(n===5&&a.tu==='+')h+='<input class="w" type="number" min="0" max="45" placeholder="Wo." value="'+(w==null?'':w)+'" onchange="setW('+a.id+',this.value)"> <span class="sub">Wochen trächtig</span><div class="sub" style="width:100%">besamt am: <input type="date" value="'+insd(a)+'" onchange="setIns('+a.id+',this.value)"> (aus den Wochen berechnet, änderbar)</div>';
@@ -220,14 +231,94 @@ function mv(list,to){list.forEach(function(a){a.box=+to;a.since=md||td()});sel={
 function moveSel(to){var l=ids();if(!l.length){note('Bitte zuerst Rinder per Häkchen auswählen.');return}mv(l,to)}
 function moveAll(to){mv(lst(open),to)}
 function selAll(){lst(open).forEach(function(a){sel[a.id]=true});render()}
-function gone(){var l=ids();if(!l.length){note('Bitte zuerst Rinder per Häkchen auswählen.');return}ask(l.length+' Rinder als umgestallt bestätigen und aus allen Listen löschen?',function(){var s={};l.forEach(function(a){s[a.id]=1});S.a=S.a.filter(function(a){return!s[a.id]});sel={};save();render()})}
+function gone(){var l=ids();if(!l.length){note('Bitte zuerst Rinder per Häkchen auswählen.');return}ask(l.length+' Rinder als umgestallt bestätigen? Sie verschwinden aus dem Stall und stehen danach im Archiv.',function(){l.forEach(function(a){a.arch={d:td(),g:'umgestallt'}});sel={};save();render()})}
 function ask(t,f){Q={t:t,f:f};render()}function Qy(){var f=Q.f;Q=null;f();render()}function note(t){var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--tx);color:var(--bg);padding:10px 14px;border-radius:10px;z-index:20;text-align:center';document.body.appendChild(d);setTimeout(function(){d.remove()},2800)}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
 function setGb(id,v){find(id).gb=v;save();render()}
 function find(id){return S.a.filter(function(a){return a.id===id})[0]}
 function tu(id,v){var a=find(id);if(a.tu===v){a.tu=null}else{a.tu=v;if(v==='+'){a.w=a.w==null?null:a.w;a.wd=td()}else{a.w=null;a.ins=''}}save();render()}
 function setW(id,v){var a=find(id);a.w=v===''?null:+v;a.wd=td();a.ins=a.w==null?'':iso(new Date(new Date(td())-a.w*7*864e5));save();render()}
-function del(id){ask('Rind löschen?',function(){S.a=S.a.filter(function(a){return a.id!==id});save();render()})}
+function del(id){ask('Rind endgültig löschen? (Für Abgänge besser „Ins Archiv“ in der Tieransicht.)',function(){if(det===id)det=null;S.a=S.a.filter(function(a){return a.id!==id});save();render()})}
+
+/* ---------- Tieransicht: Brunst, Belegungen, Notizen, Abgang ---------- */
+function badges(a){var b=bels(a),br=lastBr(a),n=(a.no||[]).length,wz=(a.no||[]).filter(function(o){return o.wz&&o.wz>=td()}).map(function(o){return o.wz}).sort().pop();
+ return (b.length>1?'<span class="bd" title="Belegungen">↺'+b.length+'</span>':'')+(br&&a.tu!=='+'?'<span class="bd">♀ '+fd(br).slice(0,6)+'</span>':'')+(wz?'<span class="bd" style="border-color:var(--neg)">⏳ '+fd(wz).slice(0,6)+'</span>':'')+(n?'<span class="bd">📝'+n+'</span>':'')}
+function openDet(id){det=id;render()}
+function closeDet(){det=null;render()}
+function val(i){var e=document.getElementById(i);return e?e.value.trim():''}
+function srt(l,k){return l.sort(function(x,y){var a=k?x[k]:x,b=k?y[k]:y;return a<b?-1:a>b?1:0})}
+function addBr(id,d){d=d||td();var a=find(id);a.br=srt((a.br||[]).filter(function(x){return x!==d}).concat([d]));save();render();note('Brunst '+fd(d)+' eingetragen ✔')}
+function delBr(id,i){var a=find(id);a.br.splice(i,1);save();render()}
+function addBelE(id){var a=find(id),d=val('db_d')||td(),s=val('db_s');var b=bels(a).slice();b.push({d:d,s:s});a.bel=srt(b,'d');a.ins=a.bel[a.bel.length-1].d;if(a.tu==='-'||a.tu==='+'){a.tu=null;a.w=null}save();render();note('Belegung '+fd(d)+' eingetragen ✔')}
+function delBelE(id,i){var a=find(id),b=bels(a).slice();b.splice(i,1);a.bel=b;a.ins=b.length?b[b.length-1].d:'';save();render()}
+function addNote(id){var a=find(id),t=val('dn_t'),w=val('dn_w');if(!t&&!w){note('Bitte Notiz eingeben.');return}a.no=(a.no||[]).concat([{d:td(),t:t,wz:w||''}]);save();render()}
+function delNote(id,i){var a=find(id);a.no.splice(i,1);save();render()}
+function setTag(id,v){v=v.trim();if(!v)return render();find(id).tag=v;save();render()}
+function toArch(id){var a=find(id),g=val('da_g')||'sonstiges',d=val('da_d')||td();ask(esc(a.tag)+' als „'+esc(g)+'“ ins Archiv legen?',function(){a.arch={d:d,g:g};det=null;save();render()})}
+function unArch(id){var a=find(id);ask(esc(a.tag)+' zurück in den Stall (Box '+a.box+') holen?',function(){delete a.arch;save();render()})}
+function setKd(id,v){find(id).kd=v;save();render()}
+function setCap(n,v){S.cap=Object.assign({},S.cap||{});if(+v>0)S.cap[n]=+v;else delete S.cap[n];save();render()}
+function li(inner,x){return '<div class="li">'+inner+(x?'<button class="b x" onclick="'+x+'">✕</button>':'')+'</div>'}
+function detHtml(){var a=find(det);if(!a){det=null;return ''}var id=a.id,b=bels(a),f=S.fr||{},t=td(),ev=events().filter(function(e){return e.a.id===id});
+ var h='<div class="sheet" style="z-index:7" onclick="if(event.target===this)closeDet()"><div class="pane"><div class="head"><h2 style="margin:0">'+esc(a.tag)+'</h2><button class="b" onclick="closeDet()">Schließen</button></div>';
+ if(a.arch)h+='<div class="row" style="border-color:var(--neg)"><b>Im Archiv</b> · '+esc(a.arch.g)+' am '+fd(a.arch.d)+'<div class="ctl"><span class="sub">gekalbt am:</span><input type="date" value="'+(a.kd||'')+'" onchange="setKd('+id+',this.value)"><button class="b" onclick="unArch('+id+')">Zurück in den Stall</button></div></div>';
+ h+='<div class="row"><div class="ctl" style="margin-top:0"><span class="sub">Ohrmarke:</span><input value="'+esc(a.tag)+'" style="flex:1;min-width:150px" onchange="setTag('+id+',this.value)"></div>'+
+  '<div class="ctl"><span class="sub">Geboren:</span><input type="date" value="'+(a.gb||'')+'" onchange="setGb('+id+',this.value)">'+(a.gb?'<span class="pill">'+(days(a.gb)/30.44).toFixed(1).replace('.',',')+' Mon.</span>':'')+'</div>'+
+  '<div class="sub" style="margin-top:6px">Box '+a.box+' seit '+fd(a.since)+' · TU: '+(a.tu==='+'?'<b style="color:var(--pos)">TU+</b>'+(wk(a)!=null?' ('+wk(a)+' Wo.)':''):a.tu==='-'?'<b style="color:var(--neg)">TU−</b>':'offen')+'</div>'+
+  (ev.length?'<div class="sub" style="margin-top:4px">Nächste Termine: '+ev.slice(0,3).map(function(e){return fd(e.d)+' '+EVN[e.k]}).join(' · ')+'</div>':'')+'</div>';
+ // Brunst
+ var br=a.br||[];h+='<div class="row"><b>♀ Brunst</b><div class="ctl"><button class="b p" onclick="addBr('+id+')">Brunst heute</button><span class="sub">oder am</span><input id="db_br" type="date"><button class="b" onclick="addBr('+id+',val(\'db_br\'))">+</button></div>'+
+  (br.length?br.map(function(d,i){return {d:d,i:i}}).reverse().slice(0,6).map(function(x){return li('<span>'+fd(x.d)+'</span>','delBr('+id+','+x.i+')')}).join(''):'<div class="sub" style="margin-top:6px">Noch keine Brunst eingetragen.</div>')+
+  (f.zy&&a.tu!=='+'&&(lastBr(a)||lastBel(a))?'<div class="sub" style="margin-top:4px">Zyklus '+f.zy+' Tage – nächste Kontrolle siehe Termine.</div>':'')+'</div>';
+ // Belegungen
+ h+='<div class="row"><b>Belegungen</b>'+(b.length>1?' <span class="pill" style="color:var(--neg);border-color:var(--neg)">Umrinderer · '+b.length+'. Belegung</span>':'')+
+  '<div class="ctl"><input id="db_d" type="date" value="'+t+'"><input id="db_s" placeholder="'+esc(S.bn?'Stier '+S.bn:'Stier / KB-Bulle')+'" style="flex:1;min-width:120px"><button class="b p" onclick="addBelE('+id+')">+ Belegung</button></div>'+
+  (b.length?b.map(function(x,i){return li('<span>'+(i+1)+'. '+fd(x.d)+(x.s?' · '+esc(x.s):'')+'</span>','delBelE('+id+','+i+')')}).join(''):'<div class="sub" style="margin-top:6px">Noch keine Belegung eingetragen.</div>')+
+  '<div class="sub" style="margin-top:4px">Eine neue Belegung setzt TU auf „offen“; die TU-Frist zählt ab der letzten Belegung.</div></div>';
+ // Notizen
+ var no=a.no||[];h+='<div class="row"><b>📝 Notizen & Behandlungen</b><div class="ctl"><input id="dn_t" placeholder="z.B. lahm hinten links, Mittel X" style="flex:1;min-width:160px"></div><div class="ctl"><span class="sub">Wartezeit bis (optional):</span><input id="dn_w" type="date"><button class="b p" onclick="addNote('+id+')">+ Notiz</button></div>'+
+  (no.length?no.map(function(o,i){return {o:o,i:i}}).reverse().map(function(x){var o=x.o;return li('<span><span class="sub">'+fd(o.d)+'</span> '+esc(o.t||'')+(o.wz?' <span class="bd"'+(o.wz>=t?' style="border-color:var(--neg)"':'')+'>⏳ Wartezeit bis '+fd(o.wz)+'</span>':'')+'</span>','delNote('+id+','+x.i+')')}).join(''):'<div class="sub" style="margin-top:6px">Keine Notizen.</div>')+'</div>';
+ // Abgang
+ if(!a.arch)h+='<div class="row"><b>Abgang</b><div class="ctl"><select id="da_g"><option>umgestallt</option><option>verkauft</option><option>geschlachtet</option><option>verendet</option><option>sonstiges</option></select><input id="da_d" type="date" value="'+t+'"><button class="b" onclick="toArch('+id+')">Ins Archiv</button></div><div class="ctl"><button class="b" style="margin-left:auto" onclick="del('+id+')">🗑 Endgültig löschen</button></div></div>';
+ else h+='<div class="ctl"><button class="b" style="margin-left:auto" onclick="del('+id+')">🗑 Endgültig löschen</button></div>';
+ return h+'</div></div>'}
+/* ---------- Suche ---------- */
+function norm(s){return String(s||'').toLowerCase().replace(/[^0-9a-z]/g,'')}
+function qres(){var n=norm(q);if(n.length<2)return '';var r=S.a.filter(function(a){return norm(a.tag).indexOf(n)>=0}).slice(0,8);
+ return r.length?r.map(function(a){return '<div class="row" onclick="openDet('+a.id+')"><b>'+esc(a.tag)+'</b>'+badges(a)+' <span class="sub">· '+(a.arch?'Archiv ('+esc(a.arch.g)+')':'Box '+a.box)+'</span></div>'}).join(''):'<div class="sub">Keine Treffer.</div>'}
+function srch(){var e=document.getElementById('qr');if(e)e.innerHTML=qres()}
+/* ---------- Archiv & Statistik ---------- */
+function tn(n){return n+(n===1?' Tier':' Tiere')}
+function avg(l){return l.length?l.reduce(function(s,x){return s+x},0)/l.length:null}
+function mon(a,b){return (new Date(b)-new Date(a))/864e5/30.44}
+function n1(x){return x==null?'–':x.toFixed(1).replace('.',',')}
+function stats(){var all=S.a,act=A(),tp=all.filter(function(a){return a.tu==='+'||(a.arch&&a.arch.g==='umgestallt')}),
+  bp=tp.map(function(a){return bels(a).length||(insd(a)?1:0)}).filter(function(x){return x>0}),
+  wb=all.filter(function(a){return bels(a).length>0}),um=wb.filter(function(a){return bels(a).length>1}),
+  ek=all.filter(function(a){return a.kd&&a.gb}).map(function(a){return mon(a.gb,a.kd)}),
+  ua=all.filter(function(a){return a.arch&&a.arch.g==='umgestallt'&&a.gb}).map(function(a){return mon(a.gb,a.arch.d)}),
+  ba=all.filter(function(a){var b=bels(a);return b.length&&a.gb}).map(function(a){return mon(a.gb,bels(a)[0].d)});
+ return [['Rinder im Stall',act.length],['davon TU+',act.filter(function(a){return a.tu==='+'}).length],['im Archiv',all.length-act.length],
+  ['Ø Belegungen je Trächtigkeit',n1(avg(bp))+(bp.length?' <span class="sub">('+tn(bp.length)+')</span>':'')],
+  ['Umrinderer-Anteil',wb.length?Math.round(um.length/wb.length*100)+' % <span class="sub">('+um.length+' von '+wb.length+')</span>':'–'],
+  ['Ø Alter bei 1. Belegung',ba.length?n1(avg(ba))+' Mon.':'–'],['Ø Alter beim Umstallen',ua.length?n1(avg(ua))+' Mon.':'–'],
+  ['Ø Erstkalbealter',ek.length?n1(avg(ek))+' Mon. <span class="sub">('+tn(ek.length)+')</span>':'– <span class="sub">(„gekalbt am“ im Archiv eintragen)</span>']]}
+function archHtml(){var l=AR(),h='<div class="sheet" onclick="if(event.target===this)closeBox()"><div class="pane"><div class="head"><h2 style="margin:0">Archiv & Statistik</h2><button class="b" onclick="closeBox()">Schließen</button></div>';
+ h+='<div class="row"><b>📊 Kurzstatistik</b>'+stats().map(function(x){return '<div class="li"><span style="flex:1">'+x[0]+'</span><b>'+x[1]+'</b></div>'}).join('')+'</div>';
+ h+='<h3 style="margin:12px 0 4px">Archiv ('+l.length+')</h3>';
+ if(!l.length)h+='<p class="sub">Noch leer. Umgestallte Kalbinen und Abgänge landen hier.</p>';
+ l.forEach(function(a){h+='<div class="row"><div class="rt"><span class="tg" onclick="openDet('+a.id+')">'+esc(a.tag)+'</span><span class="pill">'+esc(a.arch.g)+' '+fd(a.arch.d)+'</span></div>'+
+  (a.arch.g==='umgestallt'?'<div class="ctl"><span class="sub">gekalbt am:</span><input type="date" value="'+(a.kd||'')+'" onchange="setKd('+a.id+',this.value)">'+(a.kd&&a.gb?'<span class="pill">Erstkalbealter '+n1(mon(a.gb,a.kd))+' Mon.</span>':'')+'</div>':'')+'</div>'});
+ return h+'</div></div>'}
+/* ---------- Export (CSV für Excel/Numbers) ---------- */
+function dg(d){if(!d)return '';var p=d.split('-');return p[2]+'.'+p[1]+'.'+p[0]}
+function exportCSV(){var f=S.fr||{},hd=['Ohrmarke','Status','Box','in Box seit','Geburtsdatum','Alter (Monate)','TU','Wochen trächtig','Belegungen','letzte Belegung','Stier/KB letzte Belegung','voraussichtliche Kalbung','letzte Brunst','Abgang am','Abgangsgrund','gekalbt am','Notizen'];
+ var rows=S.a.slice().sort(function(x,y){return (x.arch?1:0)-(y.arch?1:0)||x.box-y.box||(x.tag<y.tag?-1:1)}).map(function(a){var b=bels(a),i=insd(a),w=wk(a);
+  return [a.tag,a.arch?'Archiv':'im Stall',a.box,dg(a.since),dg(a.gb),a.gb?n1(days(a.gb)/30.44):'',a.tu==='+'?'TU+':a.tu==='-'?'TU-':'',w==null?'':w,b.length||'',dg(lastBel(a)),b.length?b[b.length-1].s||'':'',a.tu==='+'&&i&&f.tz?dg(addD(i,f.tz)):'',dg(lastBr(a)),a.arch?dg(a.arch.d):'',a.arch?a.arch.g:'',dg(a.kd),(a.no||[]).map(function(o){return dg(o.d)+' '+(o.t||'')+(o.wz?' (Wartezeit bis '+dg(o.wz)+')':'')}).join(' | ')]});
+ var csv='﻿'+[hd].concat(rows).map(function(r){return r.map(function(c){c=String(c==null?'':c);return /[";\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(';')}).join('\r\n');
+ var name='Jungrinderstall_'+td()+'.csv',blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+ try{var file=new File([blob],name,{type:'text/csv'});if(navigator.canShare&&navigator.canShare({files:[file]})&&/iPhone|iPad/.test(navigator.userAgent)){navigator.share({files:[file],title:name}).catch(function(){});return}}catch(e){}
+ var u=URL.createObjectURL(blob),l=document.createElement('a');l.href=u;l.download=name;document.body.appendChild(l);l.click();setTimeout(function(){URL.revokeObjectURL(u);l.remove()},1000);note('Export erstellt ✔')}
 
 /* ---------- Sichern & Einstellungen ---------- */
 function bkHtml(){return '<div class="sheet" onclick="if(event.target===this){ov=null;render()}"><div class="pane"><div class="head"><h2 style="margin:0">Daten sichern</h2><button class="b" onclick="ov=null;render()">Schließen</button></div><p class="sub">Text kopieren und aufbewahren. Zum Einspielen (z.B. aus der alten Claude-Version) Text einfügen und auf „Einspielen“ tippen. Vorhandene Rinder bleiben erhalten.</p><textarea id="bk" oninput="bk=this.value">'+esc(bk||JSON.stringify(S))+'</textarea><div class="bar"><button class="b" onclick="cp(document.getElementById(\'bk\').value)">Kopieren</button><button class="b p" onclick="restore()">Einspielen</button></div></div></div>'}
@@ -235,7 +326,7 @@ function restore(){try{var o=JSON.parse(document.getElementById('bk').value);if(
 function setHtml(){var u=FB&&FB.auth.currentUser,c=getCfg();LINK=c?location.href.split('#')[0]+'#cfg='+enc(c):'';
  return '<div class="sheet" onclick="if(event.target===this){ov=null;render()}"><div class="pane"><div class="head"><h2 style="margin:0">Einstellungen</h2><button class="b" onclick="ov=null;render()">Schließen</button></div>'+
  (u?'<div class="row">Angemeldet als <b>'+esc(u.email||'')+'</b><div class="ctl"><button class="b" onclick="logout()">Abmelden</button></div></div>':'')+
- '<div class="row"><b>Fristen</b><div class="sub">'+(S.fr?'Besamungsreif ab '+M()+' Mon. · TU nach '+S.fr.tu+' Tg · Tragzeit '+S.fr.tz+' Tg · Umstallen '+S.fr.um+' Wo. vor Kalbung · Erinnerung '+S.fr.vl+' Tg vorher':'noch nicht festgelegt')+'</div><div class="ctl"><button class="b" onclick="ov=\'fr\';render()">Fristen ändern</button></div></div>'+pushHtml()+
+ '<div class="row"><b>Fristen</b><div class="sub">'+(S.fr?'Besamungsreif ab '+M()+' Mon. · TU nach '+S.fr.tu+' Tg · Tragzeit '+S.fr.tz+' Tg · Umstallen '+S.fr.um+' Wo. vor Kalbung · Brunstzyklus '+(S.fr.zy||'–')+' Tg · Erinnerung '+S.fr.vl+' Tg vorher':'noch nicht festgelegt')+'</div><div class="ctl"><button class="b" onclick="ov=\'fr\';render()">Fristen ändern</button></div></div>'+pushHtml()+
  (c&&c!==CFG?'<div class="row"><b>Zweites Gerät einrichten</b><div class="sub">Diesen Link aufs andere iPhone/iPad schicken (z.B. per Nachricht oder AirDrop), dort in Safari öffnen, <b>Teilen → Zum Home-Bildschirm</b>, über das neue Symbol öffnen und anmelden. Klappt die Verbindung nicht automatisch, den Link in das Einrichtungsfeld einfügen.</div><textarea readonly style="height:70px" onclick="this.select()">'+esc(LINK)+'</textarea><div class="ctl"><button class="b p" onclick="cp(LINK)">🔗 Link kopieren</button></div></div>':'')+
  '<div class="row"><b>Firebase-Verbindung</b><div class="sub">Projekt: '+esc(c?c.projectId:'–')+(c===CFG?' (fest eingebaut)':'')+'</div>'+(c===CFG?'':'<div class="ctl"><button class="b" onclick="resetCfg()">Verbindung zurücksetzen</button></div>')+'</div></div></div>'}
 /* ---------- Push-Benachrichtigungen ---------- */

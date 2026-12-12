@@ -22,7 +22,7 @@ const APP_URL = process.env.APP_URL || (repo ? `https://${repo.split('/')[0].toL
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date());
 const addD = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + Math.round(n)); return x.toISOString().slice(0, 10); };
 const fd = d => { const p = d.split('-'); return `${p[2]}.${p[1]}.`; };
-const EVN = { reif: 'besamungsreif – nach Box 5', tu: 'Trächtigkeitsuntersuchung', um: 'umstallen vor dem Abkalben', kalb: 'Abkalbetermin' };
+const EVN = { reif: 'besamungsreif – nach Box 5', tu: 'Trächtigkeitsuntersuchung', um: 'umstallen vor dem Abkalben', kalb: 'Abkalbetermin', brunst: 'Brunst erwartet', rk: 'auf Umrindern achten', wz: 'Wartezeit endet' };
 
 // Belegungsdatum: eingetragenes Datum oder aus den Trächtigkeitswochen zurückgerechnet (wie in der App)
 function insd(a) {
@@ -31,19 +31,33 @@ function insd(a) {
   return '';
 }
 
+const bels = a => (a.bel && a.bel.length ? a.bel : (a.ins ? [{ d: a.ins }] : []));
+const lastBel = a => { const b = bels(a); return b.length ? b[b.length - 1].d : ''; };
+const lastBr = a => (a.br && a.br.length ? a.br[a.br.length - 1] : '');
+
 // Gleiche Regeln wie events() in index.html
 function events(animals, meta) {
-  const f = meta.fr, m = meta.m || 16, r = [];
+  const f = meta.fr, m = meta.m || 16, r = [], t = today;
   if (!f) return r;
   for (const a of animals) {
+    if (a.arch) continue;
     if (a.gb && a.box !== 5 && a.tu !== '+') r.push({ a, k: 'reif', d: addD(a.gb, m * 30.44) });
     if (a.box === 5 && a.tu == null && (a.ins || a.since)) r.push({ a, k: 'tu', d: addD(a.ins || a.since, f.tu) });
     if (a.tu === '+') {
       const i = insd(a);
       if (i) { const kd = addD(i, f.tz); r.push({ a, k: 'um', d: addD(kd, -f.um * 7), kd }); r.push({ a, k: 'kalb', d: kd }); }
     }
+    if (a.tu !== '+' && f.zy) {
+      const b = lastBr(a), l = lastBel(a), fromBel = !!l && (!b || l >= b), base = fromBel ? l : b;
+      if (base) {
+        let nx = addD(base, f.zy), c = 0;
+        while (nx < addD(t, -1) && c < 3) { nx = addD(nx, f.zy); c++; }
+        if (nx >= addD(t, -1)) r.push({ a, k: fromBel && c === 0 ? 'rk' : 'brunst', d: nx, n: addD(nx, -Math.min(f.vl, 1)) });
+      }
+    }
+    for (const o of a.no || []) if (o.wz && o.wz >= t) r.push({ a, k: 'wz', d: o.wz, n: o.wz, tx: o.t });
   }
-  for (const e of r) { e.n = addD(e.d, -f.vl); e.key = `${e.a.id}_${e.k}_${e.d}`; }
+  for (const e of r) { if (!e.n) e.n = addD(e.d, -f.vl); e.key = `${e.a.id}_${e.k}_${e.d}`; }
   return r.sort((x, y) => (x.d < y.d ? -1 : x.d > y.d ? 1 : 0));
 }
 
@@ -65,7 +79,7 @@ if (TEST) {
   fresh = events(animals, meta).filter(e => e.n <= today && !sent.has(e.key));
   if (!fresh.length) { console.log('Nichts Neues fällig.'); process.exit(0); }
   title = `🐄 Stall: ${fresh.length} ${fresh.length === 1 ? 'Termin' : 'Termine'}`;
-  const lines = fresh.map(e => `${fd(e.d)} ${e.a.tag}: ${EVN[e.k]}${e.d < today ? ' (überfällig)' : ''}`);
+  const lines = fresh.map(e => `${fd(e.d)} ${e.a.tag}: ${EVN[e.k]}${e.k === 'wz' && e.tx ? ` (${String(e.tx).slice(0, 30)})` : ''}${e.d < today ? ' (überfällig)' : ''}`);
   body = lines.slice(0, 6).join('\n') + (lines.length > 6 ? `\n… und ${lines.length - 6} weitere` : '');
 }
 console.log(title + '\n' + body);
